@@ -22,7 +22,7 @@ export function TopTweetsPanelClient({ initialData }: TopTweetsPanelClientProps)
 
   const INTERVAL = Number(process.env.NEXT_PUBLIC_SUBNET_FEED_INTERVAL) || LONG_REFETCH_INTERVAL;
   const {
-    data = [],
+    data,
     isLoading,
     error,
     refetch,
@@ -40,14 +40,14 @@ export function TopTweetsPanelClient({ initialData }: TopTweetsPanelClientProps)
     },
   );
 
-  const { showReload } = useErrorState(error, isLoading);
+  const { hasError, showReload } = useErrorState(data === undefined ? error : null, isLoading);
 
   if (!isMounted || isLoading) {
     return <TopTweetsPanelSkeleton />;
   }
 
-  if (error || data.length === 0) {
-    const title = error ? "Something went wrong, please reload" : "No tweets available";
+  if (!data?.length) {
+    const title = hasError ? "Something went wrong, please reload" : "No tweets available";
 
     return (
       <div className="h-[238px]">

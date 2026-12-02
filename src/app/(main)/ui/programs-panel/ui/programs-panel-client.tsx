@@ -38,13 +38,13 @@ export function ProgramsPanelClient({ initialData }: ProgramsPanelClientProps) {
             initialData,
         }
     );
-    const { showReload } = useErrorState(error, isLoading);
+    const { hasError, showReload } = useErrorState(data === undefined ? error : null, isLoading);
     if (!isMounted || isLoading) {
         return <ProgramsPanelSkeleton />;
     }
 
-    if (error || !data || data.length === 0) {
-        const title = error ? "Something went wrong, please reload" : "No programs available";
+    if (!data?.length) {
+        const title = hasError ? "Something went wrong, please reload" : "No programs available";
 
         return (
             <div className="w-full h-[200px] min-h-[200px] flex items-center justify-center">

@@ -26,7 +26,7 @@ function ReceptorsClient({
   const INTERVAL = Number(process.env.NEXT_PUBLIC_SUBNET_FEED_INTERVAL) || LONG_REFETCH_INTERVAL;
 
   const {
-    data: subnetsChartData = initialSubnetsChartData,
+    data: chartData,
     error: subnetsChartError,
     isLoading: isChartLoading,
     refetch: refetchSubnetsChart,
@@ -53,8 +53,8 @@ function ReceptorsClient({
 
   const {
     data: generalInfoData,
-    error: generalInfoError,
     isLoading: isGeneralLoading,
+    refetch: refetchGeneralInfo,
   } = rqClient.useQuery(
     "get",
     "/api/v1/main_page/dops_distribution_stats",
@@ -68,24 +68,16 @@ function ReceptorsClient({
     },
   );
 
-  const hasPanelError = generalInfoError || !generalInfoData;
-
-  // Keep one stable loading state until the chart canvas is mounted AND real
-  // data has arrived for both queries. Decoupling this from `isChartReady`
-  // alone is what removes the "skeleton vanishes → black gap → content" flash:
-  // the mask/skeleton now stay put until there's actually something to show.
-  const hasChartData = Array.isArray(subnetsChartData) && subnetsChartData.length > 0;
-  const isInitialLoading =
-    !isChartReady ||
-    (isChartLoading && !hasChartData) ||
-    (isGeneralLoading && !generalInfoData);
+  const subnetsChartData = chartData ?? initialSubnetsChartData;
+  const showChartError = Boolean(subnetsChartError && chartData === undefined);
+  const showChartLoading = !showChartError && (isChartLoading || !isChartReady);
 
   return (
     <ReceptorSelectionProvider>
       <div className="w-full flex justify-between mt-1 bg-[#09090B] h-[252px]">
         <div className="relative flex-grow h-full w-full">
-          {isInitialLoading && !subnetsChartError && <LoadingMask />}
-          {subnetsChartError ? (
+          {showChartLoading && <LoadingMask />}
+          {showChartError ? (
             <>
               <div className="absolute top-0 left-0 w-full h-full" />
               <div className="absolute inset-0 flex items-center justify-center z-10">
@@ -103,14 +95,14 @@ function ReceptorsClient({
         </div>
 
         <div className="w-[583px] [@media(max-width:1500px)]:w-[472px] shrink-0 ml-6">
-          {isInitialLoading ? (
+          {isGeneralLoading ? (
             <InfoPanelSkeleton />
-          ) : hasPanelError ? (
+          ) : !generalInfoData ? (
             <EmptyState
               showIcon={false}
               title="Error loading data"
               className="h-auto"
-              description="Please reload the page"
+              onReload={() => void refetchGeneralInfo()}
             />
           ) : (
             <InfoPanel

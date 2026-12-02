@@ -44,7 +44,7 @@ export function ProgramsYappriceTable({
   // const direction = active ? (active.desc ? "desc" : "asc") : ("desc" as "asc" | "desc");
   const INTERVAL = Number(process.env.NEXT_PUBLIC_SUBNET_FEED_INTERVAL) || LONG_REFETCH_INTERVAL;
 
-  const { data: apiData = [], isLoading, error, refetch } = rqClient.useQuery(
+  const { data, isLoading, error, refetch } = rqClient.useQuery(
     "get",
     "/api/v1/main_page/programs_leaderboard",
     {
@@ -68,13 +68,14 @@ export function ProgramsYappriceTable({
     },
   );
 
+  const apiData = data ?? [];
   const tableChanges = useTableChanges(apiData as Record<string, unknown>[]);
   const isLastPage = apiData.length > 0 ? apiData[0].page_count : 1;
   // Reset page to 1 when sorting changes
   // useEffect(() => {
   //   setPage(1);
   // }, [sort_by, direction]);
-  const { hasError, showReload } = useErrorState(error, isLoading);
+  const { hasError, showReload } = useErrorState(data === undefined ? error : null, isLoading);
 
   const columns = useMemo(() => getProgramsColumns(page, pageSize), [page, pageSize]);
 
